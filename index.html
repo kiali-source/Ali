@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LIFE MANAGER</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d19;color:white;font-family:Arial;padding:16px}
+header{padding:12px 0}
+h1{color:#55a5ff;margin:0;font-size:25px}
+small{color:#9aacc8}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:18px 0}
+button{border:0;border-radius:10px;padding:12px 5px;background:#176fe0;color:white;font-size:14px;cursor:pointer}
+button:active{opacity:.7}
+.card{background:#111d32;border:1px solid #263b59;border-radius:15px;padding:16px;margin:12px 0}
+.page{display:none}
+.page.active{display:block}
+h2{font-size:18px}
+.balance{font-size:28px;color:#55a5ff;font-weight:bold;margin:15px 0}
+input,select{width:100%;padding:13px;margin:7px 0;border-radius:9px;border:1px solid #304462;background:#0b1425;color:white;font-size:15px}
+.action{width:100%;margin-top:8px}
+.item{background:#1a2a43;padding:12px;border-radius:10px;margin-top:9px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.delete{background:#b83245;padding:7px 10px}
+.check{width:20px;height:20px}
+.progress{background:#293b55;height:9px;border-radius:10px;overflow:hidden}
+#bar{background:#398dff;height:100%;width:0}
+footer{text-align:center;color:#7389a8;margin:25px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>LIFE MANAGER</h1>
+<small>إدارة حياتك بذكاء</small>
+</header>
+
+<nav>
+<button onclick="showPage('home')">الرئيسية</button>
+<button onclick="showPage('money')">الأموال</button>
+<button onclick="showPage('time')">الوقت</button>
+<button onclick="showPage('settings')">الإعدادات</button>
+</nav>
+
+<section id="home" class="page active">
+<div class="card">
+<small>الرصيد المتبقي</small>
+<div class="balance" id="remaining">0</div>
+<small>الميزانية الشهرية</small>
+<h3 id="budgetText">0</h3>
+<div class="progress"><div id="bar"></div></div>
+</div>
+<div class="card">
+<small>إجمالي المصروفات</small>
+<h2 id="spent">0</h2>
+</div>
+<div class="card">
+<small>المهام المنجزة</small>
+<h2 id="completed">0</h2>
+</div>
+<div class="card">
+<h2>آخر المصروفات</h2>
+<div id="recent"></div>
+</div>
+</section>
+
+<section id="money" class="page">
+<div class="card">
+<h2>الميزانية الشهرية</h2>
+<input id="budget" type="number" placeholder="أدخل ميزانيتك">
+<button class="action" onclick="saveBudget()">حفظ الميزانية</button>
+</div>
+<div class="card">
+<h2>إضافة مصروف</h2>
+<input id="expenseName" placeholder="اسم المصروف">
+<input id="expenseAmount" type="number" placeholder="المبلغ">
+<select id="category">
+<option>طعام</option>
+<option>مواصلات</option>
+<option>تسوق</option>
+<option>فواتير</option>
+<option>ترفيه</option>
+<option>أخرى</option>
+</select>
+<button class="action" onclick="addExpense()">إضافة المصروف</button>
+</div>
+<div class="card">
+<h2>سجل المصروفات</h2>
+<div id="expenses"></div>
+</div>
+</section>
+
+<section id="time" class="page">
+<div class="card">
+<h2>إضافة مهمة</h2>
+<input id="taskName" placeholder="اكتب اسم المهمة">
+<input id="taskDate" type="date">
+<button class="action" onclick="addTask()">إضافة المهمة</button>
+</div>
+<div class="card">
+<h2>جدول المهام</h2>
+<div id="tasks"></div>
+</div>
+</section>
+
+<section id="settings" class="page">
+<div class="card">
+<h2>الإعدادات والعملات</h2>
+<select id="currency" onchange="saveCurrency()">
+<option value="IQD">الدينار العراقي IQD</option>
+<option value="USD">الدولار USD</option>
+<option value="EUR">اليورو EUR</option>
+<option value="SAR">الريال السعودي SAR</option>
+<option value="AED">الدرهم الإماراتي AED</option>
+</select>
+<small>اختيار العملة لا يحوّل الأرصدة تلقائياً.</small>
+</div>
+</section>
+
+<footer>LIFE MANAGER ©️ 2026</footer>
+
+<script>
+function load(key,def){
+try{return JSON.parse(localStorage.getItem(key))??def}
+catch(e){return def}
+}
+function save(key,value){
+localStorage.setItem(key,JSON.stringify(value));
+}
+
+let budget=load('lm_budget',0);
+let expenses=load('lm_expenses',[]);
+let tasks=load('lm_tasks',[]);
+let currency=localStorage.getItem('lm_currency')||'IQD';function showPage(id){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+render();
+}
+
+function money(n){
+return Number(n).toLocaleString('en-US')+' '+currency;
+}
+
+function saveBudget(){
+budget=Math.max(0,Number(document.getElementById('budget').value)||0);
+save('lm_budget',budget);
+render();
+alert('تم حفظ الميزانية');
+}
+
+function saveCurrency(){
+currency=document.getElementById('currency').value;
+localStorage.setItem('lm_currency',currency);
+render();
+}
+
+function addExpense(){
+let name=document.getElementById('expenseName').value.trim();
+let amount=Number(document.getElementById('expenseAmount').value);
+let cat=document.getElementById('category').value;
+if(!name||amount<=0){alert('أدخل الاسم والمبلغ الصحيح');return}
+expenses.unshift({name,amount,cat});
+save('lm_expenses',expenses);
+document.getElementById('expenseName').value='';
+document.getElementById('expenseAmount').value='';
+render();
+}
+
+function deleteExpense(i){
+expenses.splice(i,1);
+save('lm_expenses',expenses);
+render();
+}
+
+function addTask(){
+let name=document.getElementById('taskName').value.trim();
+let date=document.getElementById('taskDate').value;
+if(!name){alert('اكتب اسم المهمة');return}
+tasks.push({name,date,done:false});
+save('lm_tasks',tasks);
+document.getElementById('taskName').value='';
+render();
+}
+
+function toggleTask(i){
+tasks[i].done=!tasks[i].done;
+save('lm_tasks',tasks);
+render();
+}
+
+function safe(s){
+return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function render(){
+let total=expenses.reduce((s,e)=>s+Number(e.amount),0);
+document.getElementById('remaining').textContent=money(budget-total);
+document.getElementById('spent').textContent=money(total);
+document.getElementById('budgetText').textContent=money(budget);
+document.getElementById('budget').value=budget||'';
+document.getElementById('currency').value=currency;
+document.getElementById('bar').style.width=(budget?Math.min(100,total/budget*100):0)+'%';
+document.getElementById('completed').textContent=tasks.filter(t=>t.done).length+'/'+tasks.length;
+
+document.getElementById('expenses').innerHTML=expenses.map((e,i)=>
+'<div class="item"><span>'+safe(e.name)+'<br><small>'+safe(e.cat)+'</small><br>'+money(e.amount)+'</span><button class="delete" onclick="deleteExpense('+i+')">حذف</button></div>'
+).join('')||'<small>لا توجد مصروفات</small>';
+
+document.getElementById('recent').innerHTML=expenses.slice(0,3).map(e=>
+'<div class="item">'+safe(e.name)+' <b>'+money(e.amount)+'</b></div>'
+).join('')||'<small>لا توجد مصروفات بعد</small>';
+
+document.getElementById('tasks').innerHTML=tasks.map((t,i)=>
+'<div class="item"><span style="'+(t.done?'text-decoration:line-through;color:#8294ad':'')+'">'+safe(t.name)+'<br><small>'+safe(t.date||'بدون تاريخ')+'</small></span><input class="check" type="checkbox" '+(t.done?'checked':'')+' onchange="toggleTask('+i+')"></div>'
+).join('')||'<small>لا توجد مهام بعد</small>';
+}
+
+render();
+</script>
+</body>
+</html>
